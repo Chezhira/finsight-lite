@@ -136,9 +136,14 @@ def validate_sample_data(
 
     gl["account_code_str"] = gl["account_code"].astype(str)
     gl_date = pd.to_datetime(gl["date"], errors="coerce")
-    debit = pd.to_numeric(gl["debit"], errors="coerce").fillna(0)
-    credit = pd.to_numeric(gl["credit"], errors="coerce").fillna(0)
+    debit = pd.to_numeric(gl["debit"], errors="coerce")
+    credit = pd.to_numeric(gl["credit"], errors="coerce")
     amount = pd.to_numeric(gl["amount_kes"], errors="coerce")
+    for field, values in (("debit", debit), ("credit", credit), ("amount_kes", amount)):
+        invalid = values.isna() | values.abs().eq(float("inf"))
+        _flag_mask(rows, gl, "gl_transactions.csv", invalid, "Critical",
+                   "gl_invalid_amount", "reference", field, "Missing or invalid amount.",
+                   "Correct the source row and rerun validation.")
     gl_category = gl["category"].astype(str).str.lower()
     _flag_mask(
         rows,
